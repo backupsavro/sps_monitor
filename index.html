@@ -545,12 +545,12 @@ const AKSI={label:"Aksi",get:x=>{const d=el("span",null,"aksi-baris");
   if(view!=="log")t("✏️ Edit",formEdit);
   t("🗑 Hapus",formHapus);return d}};
 function dialog(judul,isi,teksOk,ok){
-  const d=$("ubah"), f=el("form"), bawah=el("div",null,"tombol"), batal=el("button","Batal"), ya=el("button",teksOk);
+  const d=$("ubah"), f=el("form"), bawah=el("div",null,"tombol"), batal=el("button","Batal"), ya=el("button",teksOk), pesan=el("p",null,"gagal");
   batal.type="button";batal.onclick=()=>d.close();
   f.onsubmit=async e=>{e.preventDefault();ya.disabled=true;
     try{await ok();d.close();toast("Berhasil"+(sim?" (simulasi)":""))}
-    catch(x){ya.disabled=false;toast(x.code==="permission-denied"?"Ditolak: rules Firestore belum di-Publish":"Gagal: "+(x.code||x.message),"error")}};
-  bawah.append(batal,ya);f.append(el("b",judul),...isi,bawah);d.replaceChildren(f);d.showModal();
+    catch(x){ya.disabled=false;pesan.textContent=x.code==="permission-denied"?"Ditolak Firestore (permission-denied). Publish rules baru dan pastikan login akun owner.":"Gagal: "+(x.code||x.message)}};
+  bawah.append(batal,ya);f.append(el("b",judul),...isi,pesan,bawah);d.replaceChildren(f);d.showModal();
 }
 function formEdit(x){
   const kolom=[["nama","Nama","text"],["cetak","Cetak","number"],["bayar","Bayar","text"],["harga","Harga","number"]], input={};
