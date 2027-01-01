@@ -1,7 +1,7 @@
 // ISI bagian ini dari Firebase Console > Project settings > Web app
 const FB_CONFIG = { apiKey: "AIzaSyBAaBk9I3vUQdWPOMSbQnyBzUYmblaQTXc", authDomain: "selfphotostation-ebf3f.firebaseapp.com", projectId: "selfphotostation-ebf3f", appId: "1:714818288489:web:c1e19306fdd10a851cdbf8" };
 // Akun khusus untuk PC ini (buat di Authentication > Users)
-const BOOTH = { email: "backupsavro2@gmail.com", password: "GANTI_PASSWORD", nama: "Aksara" };
+const BOOTH = { email: "msafrodin@gmail.com", password: "Sens2099!x", nama: "Aksara" };
 
 (function () {
   if (!window.firebase || FB_CONFIG.apiKey === "ISI_API_KEY") return console.warn("Firebase belum diisi");
@@ -69,7 +69,7 @@ const BOOTH = { email: "backupsavro2@gmail.com", password: "GANTI_PASSWORD", nam
         await db.collection("transaksi").doc(auth.currentUser.uid + "_" + id).set({
           boothId: auth.currentUser.uid, booth: BOOTH.nama,
           waktu: p ? new Date(p[1], p[2] - 1, p[3], p[4], p[5], p[6]).getTime() : 0,
-          nama: t.name, wa: "***" + String(t.whatsapp).slice(-4),
+          nama: t.name, wa: String(t.whatsapp),
           cetak: Number(t.qty) || 0, bayar: t.payment, harga: Number(t.price) || 0
         });
         done.add(id);
