@@ -247,7 +247,20 @@ body{display:flex;flex-direction:column;gap:8px;max-width:none;height:100vh;heig
 @media(min-width:861px) and (max-height:800px){#app .pos{height:144px}#status{display:none}.arena-atas{margin-bottom:2px}}
 @media(max-width:860px){#app .pos{height:clamp(158px,27vh,250px)}}
 @media(max-width:860px) and (max-height:760px){#status{display:none}}
-.aksi-baris{display:inline-flex;gap:6px}.aksi-baris button{padding:6px 10px}
+.aksi-baris{display:inline-flex;gap:2px}
+.aksi-baris button{padding:6px;border:0;background:none;box-shadow:none;color:#64748b;line-height:0;min-width:32px}
+.aksi-baris button:hover{color:#0891b2}.aksi-baris button.hapus:hover{color:#e11d48}
+@media(max-width:860px){
+.tabel table.ringkas thead{display:none}
+.tabel table.ringkas tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;cursor:pointer}
+.tabel table.ringkas tbody td{display:none;padding:1px 12px;text-align:left}
+.tabel table.ringkas tbody td::before{content:none}
+.tabel table.ringkas tbody td.utama{display:block;grid-row:1;grid-column:1;font-weight:600}
+.tabel table.ringkas tbody td.nilai{display:block;grid-row:1;grid-column:2;text-align:right}
+.tabel table.ringkas tbody td.kapan{display:block;grid-row:2;grid-column:1/-1;font-size:11px;opacity:.65}
+.tabel table.ringkas tbody tr.buka td{display:flex;justify-content:space-between;gap:12px;grid-column:1/-1;grid-row:auto;opacity:1;font-size:13px}
+.tabel table.ringkas tbody tr.buka td::before{content:attr(data-label);opacity:.6}
+}
 #ubah{border:1px solid #22d3ee;border-radius:14px;background:#0f1d33;color:#fff;width:min(340px,90vw);padding:18px}
 #ubah::backdrop{background:#000a}#ubah label{display:block;margin:8px 0}#ubah input{display:block;width:100%;box-sizing:border-box}
 #ubah .tombol{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
@@ -536,14 +549,25 @@ function table(cols,rows,cls){
     if(baru.has(x._id))tr.style.animationDelay="-"+(Date.now()-baru.get(x._id))+"ms";
     cols.forEach(c=>{const td=el("td",null,c.num?"num":""), v=c.get(x);td.dataset.label=c.label;
       td.append(v instanceof Node?v:String(v??"-"));tr.append(td)});
+    if(cls==="data"&&view!=="stok"){
+      const kunci=x._id||x, log=view==="log";
+      [...tr.children].forEach(td=>{const l=td.dataset.label;
+        if(l===(log?"Pesan":"Nama"))td.classList.add("utama");
+        if(l===(log?"Jenis":"Harga"))td.classList.add("nilai");
+        if(l==="Waktu")td.classList.add("kapan")});
+      tr.classList.toggle("buka",terbuka.has(kunci));
+      tr.onclick=()=>{if(tr.classList.toggle("buka"))terbuka.add(kunci);else terbuka.delete(kunci)};
+    }
     body.append(tr)});
-  const head=el("thead");head.append(hr);t.append(head,body);return t;
+  const head=el("thead");head.append(hr);t.append(head,body);if(cls==="data"&&view!=="stok")t.classList.add("ringkas");return t;
 }
 /* ---------- edit & hapus ---------- */
+const ikon=p=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
+const terbuka=new Set(); // baris yang detailnya dibuka di HP
 const AKSI={label:"Aksi",get:x=>{const d=el("span",null,"aksi-baris");
-  const t=(teks,f)=>{const b=el("button",teks);b.type="button";b.onclick=e=>{e.stopPropagation();f(x)};d.append(b)};
-  if(view!=="log")t("✏️ Edit",formEdit);
-  t("🗑 Hapus",formHapus);return d}};
+  const t=(nama,gambar,f)=>{const b=el("button",null,nama.toLowerCase());b.type="button";b.innerHTML=ikon(gambar);b.title=nama;b.setAttribute("aria-label",nama);b.onclick=e=>{e.stopPropagation();f(x)};d.append(b)};
+  if(view!=="log")t("Edit","M4 20h4L19 9l-4-4L4 16zM13 7l4 4",formEdit);
+  t("Hapus","M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",formHapus);return d}};
 function dialog(judul,isi,teksOk,ok){
   const d=$("ubah"), f=el("form"), bawah=el("div",null,"tombol"), batal=el("button","Batal"), ya=el("button",teksOk), pesan=el("p",null,"gagal");
   batal.type="button";batal.onclick=()=>d.close();
