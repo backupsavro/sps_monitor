@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() { return request.auth != null && request.auth.uid == 'uQ2ZksQwZNUl9hCGs8hzE6e9KU12'; }
+    function booth() { return request.auth != null && request.auth.uid in ['ikP4hk07sjYW4OpiZ0E7bpEdD8m2']; }
+    match /booth/{id} {
+      allow read: if owner();
+      allow write: if booth() && request.auth.uid == id;
+    }
+    match /{col}/{id} {
+      allow read: if owner() && col in ['transaksi', 'log'];
+      allow create: if booth() && col in ['transaksi', 'log'] && request.resource.data.boothId == request.auth.uid;
+      allow update: if booth() && col in ['transaksi', 'log'] && resource.data.boothId == request.auth.uid
+                    && request.resource.data == resource.data;
+    }
+  }
+}
