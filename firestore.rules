@@ -9,6 +9,7 @@ service cloud.firestore {
     }
     match /{col}/{id} {
       allow read: if owner() && col in ['transaksi', 'log'];
+      allow update, delete: if owner() && col in ['transaksi', 'log'];
       allow create: if booth() && col in ['transaksi', 'log'] && request.resource.data.boothId == request.auth.uid;
       allow update: if booth() && col in ['transaksi', 'log'] && resource.data.boothId == request.auth.uid
                     && request.resource.data == resource.data;

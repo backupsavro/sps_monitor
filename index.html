@@ -247,6 +247,10 @@ body{display:flex;flex-direction:column;gap:8px;max-width:none;height:100vh;heig
 @media(min-width:861px) and (max-height:800px){#app .pos{height:144px}#status{display:none}.arena-atas{margin-bottom:2px}}
 @media(max-width:860px){#app .pos{height:clamp(158px,27vh,250px)}}
 @media(max-width:860px) and (max-height:760px){#status{display:none}}
+.aksi-baris{display:inline-flex;gap:6px}.aksi-baris button{padding:6px 10px}
+#ubah{border:1px solid #22d3ee;border-radius:14px;background:#0f1d33;color:#fff;width:min(340px,90vw);padding:18px}
+#ubah::backdrop{background:#000a}#ubah label{display:block;margin:8px 0}#ubah input{display:block;width:100%;box-sizing:border-box}
+#ubah .tombol{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 </style></head><body>
 <header class="hero"><div><h1>📸 SELF PHOTO STATION</h1><small id="salam" style="color:#fff;display:block;font-weight:600"></small><small id="tgl" style="color:#e0f2fe"></small></div><b id="jam"></b></header>
 
@@ -305,6 +309,7 @@ body{display:flex;flex-direction:column;gap:8px;max-width:none;height:100vh;heig
 </div>
 <nav id="nav"><button type="button" class="on" data-tab="booth">📸 Booth</button><button type="button" data-tab="peta">📍 Peta</button><button type="button" data-tab="data">📋 Data</button></nav>
 </main>
+<dialog id="ubah"></dialog>
 <div id="kartu" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 
@@ -534,6 +539,35 @@ function table(cols,rows,cls){
     body.append(tr)});
   const head=el("thead");head.append(hr);t.append(head,body);return t;
 }
+/* ---------- edit & hapus ---------- */
+const AKSI={label:"Aksi",get:x=>{const d=el("span",null,"aksi-baris");
+  const t=(teks,f)=>{const b=el("button",teks);b.type="button";b.onclick=e=>{e.stopPropagation();f(x)};d.append(b)};
+  if(view!=="log")t("✏️ Edit",formEdit);
+  t("🗑 Hapus",formHapus);return d}};
+function dialog(judul,isi,teksOk,ok){
+  const d=$("ubah"), f=el("form"), bawah=el("div",null,"tombol"), batal=el("button","Batal"), ya=el("button",teksOk);
+  batal.type="button";batal.onclick=()=>d.close();
+  f.onsubmit=async e=>{e.preventDefault();ya.disabled=true;
+    try{await ok();d.close();toast("Berhasil"+(sim?" (simulasi)":""))}
+    catch(x){ya.disabled=false;toast(x.code==="permission-denied"?"Ditolak: rules Firestore belum di-Publish":"Gagal: "+(x.code||x.message),"error")}};
+  bawah.append(batal,ya);f.append(el("b",judul),...isi,bawah);d.replaceChildren(f);d.showModal();
+}
+function formEdit(x){
+  const kolom=[["nama","Nama","text"],["cetak","Cetak","number"],["bayar","Bayar","text"],["harga","Harga","number"]], input={};
+  const isi=kolom.map(([k,label,tipe])=>{const l=el("label",label), i=input[k]=el("input");i.type=tipe;i.required=true;if(tipe==="number")i.min=0;i.value=x[k]??"";l.append(i);return l});
+  dialog("Edit transaksi",isi,"Simpan",async()=>{
+    const baruIsi=Object.fromEntries(kolom.map(([k,,tipe])=>[k,tipe==="number"?Number(input[k].value):input[k].value.trim()]));
+    if(sim){Object.assign(x,baruIsi);draw();return}
+    await firebase.firestore().doc(x._id).update(baruIsi);
+  });
+}
+function formHapus(x){
+  const apa=view==="log"?x.pesan:x.nama+" · "+rp(x.harga);
+  dialog("Hapus data ini?",[el("p",apa+" · "+jam(x.waktu)),el("p","Tidak bisa dibatalkan.")],"Hapus",async()=>{
+    if(sim){if(view==="log")logs=logs.filter(y=>y!==x);else trx=trx.filter(y=>y!==x);draw();return}
+    await firebase.firestore().doc(x._id).delete();
+  });
+}
 const COLS={
   trx:[{label:"Waktu",sort:"waktu",get:x=>jam(x.waktu)},{label:"Nama",sort:"nama",get:x=>el("strong",x.nama)},{label:"Booth",sort:"booth",get:x=>x.booth},
     {label:"WhatsApp",get:x=>x.wa},{label:"Bayar",sort:"bayar",get:x=>chip(x.bayar,"info")},{label:"Cetak",sort:"cetak",num:true,get:x=>x.cetak},{label:"Harga",sort:"harga",num:true,get:x=>rp(x.harga)}],
@@ -570,7 +604,7 @@ function draw(){
     rows=view==="log"?filtered(logs):(view==="kupon"?t.filter(pakaiKupon):[...t]).sort((a,b)=>{const p=a[sort.k]??"",q=b[sort.k]??"";
       return sort.d*(typeof p==="number"&&typeof q==="number"?p-q:String(p).localeCompare(String(q),"id",{numeric:true}))});
     const pages=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,pages-1);
-    node=table(view==="kupon"?COLS.trx.concat({label:"Kode kupon",get:x=>x.kode_kupon||"-"}):COLS[view],rows.slice(page*PER,(page+1)*PER),"data");
+    node=table((view==="kupon"?COLS.trx.concat({label:"Kode kupon",get:x=>x.kode_kupon||"-"}):COLS[view]).concat(AKSI),rows.slice(page*PER,(page+1)*PER),"data");
     $("hal").hidden=rows.length<=PER;$("info").textContent="Halaman "+(page+1)+" dari "+pages+" · "+rows.length+" data";
     $("prev").disabled=page===0;$("next").disabled=page>=pages-1;
   }
